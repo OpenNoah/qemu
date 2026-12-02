@@ -208,19 +208,23 @@ static void gpio_matrix_keypad_event(DeviceState *dev, QemuConsole *src, InputEv
     GpioMatrixKeypad *s = GPIO_MATRIX_KEYPAD(dev);
     int qcode = qemu_input_key_value_to_qcode(evt->u.key.data->key);
     int down = !!evt->u.key.data->down;
+    int row = -1, col = -1, pin = -1;
 
-    // Map to matrix row & column IO
-    int row, col;
-    for (row = 0; row < s->row.num_pins; row++)
-        for (col = 0; col < s->col.num_pins; col++)
-            if (s->key_map[row * s->col.num_pins + col] == qcode)
-                goto key_found;
+    // Map to matrix row & column IO.
+    // qcode 0 (Q_KEY_CODE_UNMAPPED) must never match: keyless matrix slots
+    // hold 0 in key_map, so an unmapped key would otherwise ghost-press the
+    // first empty slot.
+    if (qcode) {
+        for (row = 0; row < s->row.num_pins; row++)
+            for (col = 0; col < s->col.num_pins; col++)
+                if (s->key_map[row * s->col.num_pins + col] == qcode)
+                    goto key_found;
 
-    // Or dedicated pin IO
-    int pin;
-    for (pin = 0; pin < s->pin.num_pins; pin++)
-        if (s->pin_key_map[pin] == qcode)
-            goto pin_key_found;
+        // Or dedicated pin IO
+        for (pin = 0; pin < s->pin.num_pins; pin++)
+            if (s->pin_key_map[pin] == qcode)
+                goto pin_key_found;
+    }
 
     trace_gpio_matrix_keypad_event(QKeyCode_str(qcode), down, -1, -1, -1);
     return;
