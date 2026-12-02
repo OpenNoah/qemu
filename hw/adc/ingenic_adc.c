@@ -112,6 +112,8 @@ static void ingenic_adc_ts_event(void *opaque, int x, int y, int z, int buttons_
         ingenic_adc_update_irq(s);
     }
     if (pressed) {
+        // Pointer arrives normalised to 0..32767 (QInput ABS space,
+        // ui/input.c qemu_input_queue_abs -> INPUT_EVENT_ABS_MAX).
         int fs = 32768;
         // Screen flip
         y = fs - y;
@@ -356,7 +358,9 @@ static void ingenic_adc_init(Object *obj)
     timer_init_ns(&s->sampler_timer, QEMU_CLOCK_VIRTUAL, &ingenic_adc_sampler_timer, s);
     timer_init_ns(&s->ts_timer, QEMU_CLOCK_VIRTUAL, &ingenic_adc_ts_timer, s);
 
-    qemu_add_mouse_event_handler(&ingenic_adc_ts_event, s, 1, "Ingenic ADC touchscreen");
+    QEMUPutMouseEntry *me = qemu_add_mouse_event_handler(&ingenic_adc_ts_event, s, 1,
+                                                         "Ingenic ADC touchscreen");
+    qemu_activate_mouse_event_handler(me);
 }
 
 static void ingenic_adc_finalize(Object *obj)
