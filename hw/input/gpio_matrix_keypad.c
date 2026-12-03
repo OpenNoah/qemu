@@ -55,6 +55,7 @@ static void gpio_matrix_keypad_reset(Object *obj, ResetType type)
     s->col.floating = ~s->col.ext_pull;
     s->col.pull = s->col.ext_pull;
     s->col.value = s->col.ext_pull_value;
+    s->pin.floating = ~s->pin.ext_pull;
     s->pin.pull = s->pin.ext_pull;
     s->pin.value = s->pin.ext_pull_value;
     for (int pin = 0; pin < s->row.num_pins; pin++)
